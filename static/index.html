@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Прилавок: от ларька до торговой сети</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F6B4D'/%3E%3Cpath d='M7 13l2-5h14l2 5M7 13a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 16v9h14v-9' stroke='%23fff' stroke-width='2' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Навигация">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M2.5 7.5L4 3.5H16L17.5 7.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M2.5 7.5C2.5 8.88 3.62 10 5 10C6.38 10 7.5 8.88 7.5 7.5C7.5 8.88 8.62 10 10 10C11.38 10 12.5 8.88 12.5 7.5C12.5 8.88 13.62 10 15 10C16.38 10 17.5 8.88 17.5 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 10V16.5H16V10" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M8.5 16.5V12.5H11.5V16.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <span class="brand-name">Прилавок</span>
+            <span class="brand-meta" id="sidebar-stage-meta">День 1 · Уличный ларёк</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn mobile-close-btn" id="mobile-nav-close" aria-label="Закрыть меню"></button>
+      </div>
+
+      <nav class="nav-group" aria-label="Разделы">
+        <span class="nav-section-label">Управление</span>
+        <button type="button" class="nav-item is-active" data-tab="overview">
+          <span class="nav-icon" data-icon="store"></span>
+          <span class="nav-label">Торговый зал</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="inventory">
+          <span class="nav-icon" data-icon="boxes"></span>
+          <span class="nav-label">Товары и склад</span>
+          <span class="nav-count mono" id="nav-stock-count">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="ledger">
+          <span class="nav-icon" data-icon="receipt"></span>
+          <span class="nav-label">Журнал и сверка</span>
+          <span class="nav-count mono" id="nav-ops-count">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="automation">
+          <span class="nav-icon" data-icon="sliders"></span>
+          <span class="nav-label">Автоматизация</span>
+          <span class="nav-count mono" id="nav-rules-count">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="adaptation">
+          <span class="nav-icon" data-icon="activity"></span>
+          <span class="nav-label">Адаптация спроса</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-block">
+        <span class="nav-section-label">Поток операций</span>
+        <p class="sidebar-hint">Симуляция покупок, аренды, автозаказов и обновления спроса</p>
+        <div class="sim-segmented" role="group" aria-label="Симуляция дней">
+          <button type="button" class="sim-btn" data-sim-days="1">+1 день</button>
+          <button type="button" class="sim-btn" data-sim-days="7">+7 дней</button>
+          <button type="button" class="sim-btn" data-sim-days="30">+30 дней</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="audit-pill" id="sidebar-audit-btn" title="Открыть сверку журнала">
+          <span class="status-dot is-ok" id="sidebar-audit-dot"></span>
+          <span id="sidebar-audit-text">Сверка: 0 ₽</span>
+        </button>
+        <button type="button" class="text-btn" id="btn-open-reset-game">Начать заново</button>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobile-nav-open" aria-label="Открыть меню"></button>
+          <div>
+            <h1 class="page-title" id="page-title">Торговый зал</h1>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <button type="button" class="icon-btn" id="btn-sound-toggle" title="Звуковые эффекты (выкл.)" aria-label="Переключить звук" aria-pressed="false"></button>
+          <label class="store-select-wrap" for="global-store-select">
+            <span class="sr-only">Выбор точки</span>
+            <select id="global-store-select" class="select-control" aria-label="Торговая точка"></select>
+          </label>
+          <div class="day-readout mono" id="topbar-day">День 1</div>
+          <button type="button" class="btn btn-primary" id="topbar-next-day-btn">
+            <span class="btn-icon" data-icon="play"></span>
+            <span>Следующий день</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+      <main class="content" id="main-content">
+        <!-- TAB 1: OVERVIEW -->
+        <section class="tab-panel is-active" id="tab-overview" data-panel="overview">
+          <div class="kpi-strip">
+            <article class="stat-card stat-card-accent">
+              <div class="stat-label">Касса магазина</div>
+              <div class="stat-value tabular" id="kpi-business-cash">0 ₽</div>
+              <div class="stat-meta" id="kpi-business-meta">Оборотные средства бизнеса</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Личные деньги владельца</div>
+              <div class="stat-value tabular" id="kpi-owner-cash">0 ₽</div>
+              <div class="stat-meta" id="kpi-owner-meta">Хранятся отдельно от кассы</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Выручка за всё время</div>
+              <div class="stat-value tabular" id="kpi-revenue">0 ₽</div>
+              <div class="stat-meta" id="kpi-revenue-meta">0 продаж</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Операционный результат</div>
+              <div class="stat-value tabular" id="kpi-profit">0 ₽</div>
+              <div class="stat-meta" id="kpi-profit-meta">Выручка минус закупки и аренда</div>
+            </article>
+          </div>
+
+          <div class="overview-grid">
+            <div class="surface world-surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title" id="world-title">Киоск у метро</h2>
+                  <p class="section-sub" id="world-subtitle">Нажмите на полку, чтобы выбрать товар для быстрой закупки или продажи</p>
+                </div>
+                <div class="world-meta-controls">
+                  <div class="weather-readout" id="weather-readout">
+                    <span class="weather-icon" id="weather-icon"></span>
+                    <span id="weather-label">Ясный день</span>
+                  </div>
+                  <div class="world-legend" id="world-capacity-label">Склад: 0 / 80 ед.</div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-live-mode" aria-pressed="false">
+                    <span class="btn-icon" id="live-mode-icon"></span>
+                    <span id="live-mode-label">Живой поток</span>
+                  </button>
+                </div>
+              </div>
+              <div class="canvas-frame">
+                <canvas id="store-canvas" width="840" height="360"></canvas>
+              </div>
+              <div class="quick-trade-bar" id="quick-trade-bar">
+                <div class="quick-trade-selects">
+                  <label class="field-inline">
+                    <span class="field-label">Точка</span>
+                    <select id="qt-store" class="select-control"></select>
+                  </label>
+                  <label class="field-inline field-grow">
+                    <span class="field-label">Товар</span>
+                    <select id="qt-product" class="select-control"></select>
+                  </label>
+                  <label class="field-inline field-qty">
+                    <span class="field-label">Кол-во</span>
+                    <input type="number" id="qt-qty" class="input-control mono" min="1" max="300" value="5">
+                  </label>
+                </div>
+                <div class="quick-trade-actions">
+                  <div class="quick-trade-calc mono" id="qt-calc">Закупка: 0 ₽ · Продажа: 0 ₽</div>
+                  <div class="btn-pair">
+                    <button type="button" class="btn btn-secondary" id="qt-supply-btn">
+                      <span class="btn-icon" data-icon="truck"></span>
+                      <span>Закупить</span>
+                    </button>
+                    <button type="button" class="btn btn-primary" id="qt-sale-btn">
+                      <span class="btn-icon" data-icon="shopping-bag"></span>
+                      <span>Продать</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="overview-side">
+              <div class="surface stage-surface">
+                <div class="surface-head">
+                  <div>
+                    <h2 class="section-title" id="stage-card-title">Развитие бизнеса</h2>
+                    <p class="section-sub" id="stage-card-sub">От ларька к магазину и сети</p>
+                  </div>
+                </div>
+                <div class="stage-track" id="stage-track"></div>
+                <div class="stage-requirements" id="stage-requirements"></div>
+                <div class="stage-actions">
+                  <button type="button" class="btn btn-primary btn-full" id="btn-upgrade-stage" disabled>
+                    Расширить бизнес
+                  </button>
+                </div>
+              </div>
+
+              <div class="surface owner-surface">
+                <div class="surface-head">
+                  <div>
+                    <h2 class="section-title">Кошелёк владельца</h2>
+                    <p class="section-sub">Выведенные средства не считаются расходом магазина</p>
+                  </div>
+                </div>
+                <div class="owner-form">
+                  <input type="number" id="owner-amount-input" class="input-control mono" min="100" step="100" value="1000" aria-label="Сумма в рублях">
+                  <div class="btn-pair">
+                    <button type="button" class="btn btn-secondary" id="btn-owner-withdraw">Забрать себе</button>
+                    <button type="button" class="btn btn-ghost" id="btn-owner-invest">Внести в кассу</button>
+                  </div>
+                </div>
+                <div class="owner-footnote" id="owner-footnote">Выведено всего: 0 ₽ · Внесено обратно: 0 ₽</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="analytics-grid">
+            <div class="surface chart-surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title">Динамика по дням</h2>
+                  <p class="section-sub" id="chart-subtitle">Выручка и операционные расходы по закрытым дням</p>
+                </div>
+                <div class="chart-head-right">
+                  <div class="chart-segmented" role="tablist" aria-label="Режим графика">
+                    <button type="button" class="seg-btn is-active" data-chart-mode="bars" role="tab" aria-selected="true">Выручка и расходы</button>
+                    <button type="button" class="seg-btn" data-chart-mode="cash" role="tab" aria-selected="false">Касса магазина</button>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-container" id="daily-chart"></div>
+            </div>
+
+            <div class="surface recent-feed-surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title">Последние события</h2>
+                  <p class="section-sub">Журнал операций и срабатываний правил</p>
+                </div>
+                <button type="button" class="text-btn" data-jump-tab="ledger">Все записи</button>
+              </div>
+              <div class="event-list" id="recent-events-list"></div>
+            </div>
+          </div>
+
+          <div class="surface advisor-surface">
+            <div class="surface-head">
+              <div>
+                <h2 class="section-title">Советник по управлению</h2>
+                <p class="section-sub" id="advisor-summary">Анализ остатков, маржи и дефицита по текущим данным SQLite</p>
+              </div>
+              <div class="advisor-controls">
+                <span class="advisor-mode-meta" id="advisor-mode-label">Локальный аналитик (SQLite)</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-advisor-ai">
+                  <span class="btn-icon" data-icon="compass"></span>
+                  <span>Разбор с Gemini API</span>
+                </button>
+              </div>
+            </div>
+            <div class="advisor-notice" id="advisor-notice" hidden></div>
+            <div class="advisor-grid" id="advisor-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: INVENTORY -->
+        <section class="tab-panel" id="tab-inventory" data-panel="inventory">
+          <div class="surface">
+            <div class="toolbar">
+              <div class="toolbar-search">
+                <span class="input-icon" data-icon="search"></span>
+                <input type="search" id="inv-search" class="input-control input-with-icon" placeholder="Поиск по товару или артикулу">
+              </div>
+              <div class="toolbar-filters">
+                <select id="inv-category" class="select-control" aria-label="Категория">
+                  <option value="all">Все категории</option>
+                </select>
+                <select id="inv-stock-filter" class="select-control" aria-label="Статус остатка">
+                  <option value="all">Любой остаток</option>
+                  <option value="in_stock">В наличии</option>
+                  <option value="low">Низкий остаток (1–8)</option>
+                  <option value="empty">Нет на складе (0)</option>
+                </select>
+                <select id="inv-sort" class="select-control" aria-label="Сортировка">
+                  <option value="id">По каталогу</option>
+                  <option value="stock_asc">Сначала мало на складе</option>
+                  <option value="stock_desc">Сначала много на складе</option>
+                  <option value="demand_desc">По множителю спроса</option>
+                  <option value="price_desc">По розничной цене</option>
+                  <option value="name">По алфавиту</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th>Точка</th>
+                    <th class="num">Остаток</th>
+                    <th class="num">Закупка</th>
+                    <th class="num">Цена продажи</th>
+                    <th class="num">Маржа</th>
+                    <th class="num">Спрос</th>
+                    <th class="num">Быстрое действие</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="surface transfer-surface" id="transfer-panel" hidden>
+            <div class="surface-head">
+              <div>
+                <h2 class="section-title">Перемещение между филиалами сети</h2>
+                <p class="section-sub">Перенос остатков без списания денег с полной записью в журнале</p>
+              </div>
+            </div>
+            <form class="inline-form" id="transfer-form">
+              <label class="field-stack">
+                <span class="field-label">Откуда</span>
+                <select id="tr-from" class="select-control"></select>
+              </label>
+              <label class="field-stack">
+                <span class="field-label">Куда</span>
+                <select id="tr-to" class="select-control"></select>
+              </label>
+              <label class="field-stack field-grow">
+                <span class="field-label">Товар</span>
+                <select id="tr-product" class="select-control"></select>
+              </label>
+              <label class="field-stack field-qty">
+                <span class="field-label">Кол-во</span>
+                <input type="number" id="tr-qty" class="input-control mono" min="1" value="5">
+              </label>
+              <button type="submit" class="btn btn-primary">Переместить</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 3: LEDGER & RECONCILIATION -->
+        <section class="tab-panel" id="tab-ledger" data-panel="ledger">
+          <div class="reconcile-grid">
+            <div class="surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title">Сверка итогов с журналом операций</h2>
+                  <p class="section-sub" id="reconcile-formula">Независимый пересчёт всех записей из SQLite</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="btn-run-reconcile">Пересчитать сверку</button>
+              </div>
+              <div class="reconcile-metrics" id="reconcile-metrics"></div>
+              <details class="sku-audit-details" id="sku-audit-details">
+                <summary class="sku-audit-summary">Попозиционная сверка остатков по каждому SKU</summary>
+                <div class="table-wrap sku-audit-wrap">
+                  <table class="data-table data-table-compact">
+                    <thead>
+                      <tr>
+                        <th>Точка</th>
+                        <th>Товар</th>
+                        <th class="num">По журналу</th>
+                        <th class="num">На складе</th>
+                        <th class="num">Расхождение</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sku-audit-tbody"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+
+            <div class="surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title">Структура финансового результата</h2>
+                  <p class="section-sub">Разделение операционных расходов, капвложений и выводов владельцу</p>
+                </div>
+              </div>
+              <div class="pnl-list" id="pnl-list"></div>
+            </div>
+          </div>
+
+          <div class="surface">
+            <div class="toolbar">
+              <div class="toolbar-search">
+                <span class="input-icon" data-icon="search"></span>
+                <input type="search" id="ops-search" class="input-control input-with-icon" placeholder="Поиск по товару, примечанию или ID">
+              </div>
+              <div class="toolbar-filters">
+                <select id="ops-type" class="select-control" aria-label="Тип операции">
+                  <option value="all">Все типы операций</option>
+                  <option value="sale">Продажа</option>
+                  <option value="supply">Поставка</option>
+                  <option value="rent">Аренда</option>
+                  <option value="expansion">Расширение</option>
+                  <option value="owner_draw">Вывод владельцу</option>
+                  <option value="owner_invest">Взнос владельца</option>
+                  <option value="transfer_out">Перемещение (расход)</option>
+                  <option value="transfer_in">Перемещение (приход)</option>
+                  <option value="stockout">Упущенный спрос</option>
+                </select>
+                <select id="ops-source" class="select-control" aria-label="Источник">
+                  <option value="all">Все источники</option>
+                  <option value="manual">Вручную</option>
+                  <option value="simulation">Симуляция</option>
+                  <option value="automation">Автоматизация</option>
+                  <option value="system">Стартовые</option>
+                </select>
+                <input type="number" id="ops-day-from" class="input-control input-day mono" min="1" placeholder="День с">
+                <input type="number" id="ops-day-to" class="input-control input-day mono" min="1" placeholder="День по">
+                <button type="button" class="btn btn-ghost" id="ops-reset-filters">Сбросить</button>
+                <a class="btn btn-secondary" id="ops-export-csv" href="/api/operations/export.csv" download="prilavok_operations.csv">
+                  <span class="btn-icon" data-icon="download"></span>
+                  <span>CSV</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="filtered-summary-bar" id="ops-filtered-summary"></div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="num">ID</th>
+                    <th class="num">День</th>
+                    <th>Тип</th>
+                    <th>Точка</th>
+                    <th>Товар / описание</th>
+                    <th class="num">Кол-во</th>
+                    <th class="num">Остаток</th>
+                    <th class="num">Касса Δ</th>
+                    <th class="num">Касса после</th>
+                    <th>Источник</th>
+                  </tr>
+                </thead>
+                <tbody id="operations-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span class="pagination-info" id="ops-pagination-info">Показано 0 записей</span>
+              <div class="btn-pair">
+                <button type="button" class="btn btn-secondary btn-sm" id="ops-prev-btn">Назад</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="ops-next-btn">Далее</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: AUTOMATION -->
+        <section class="tab-panel" id="tab-automation" data-panel="automation">
+          <div class="two-col-layout">
+            <div class="surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title">Правила автозаказа</h2>
+                  <p class="section-sub" id="rules-limit-subtitle">Срабатывают при снижении остатка до порога</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="btn-run-automation">Проверить сейчас</button>
+              </div>
+
+              <form class="rule-form" id="rule-create-form">
+                <div class="rule-form-row">
+                  <label class="field-stack field-grow">
+                    <span class="field-label">Название правила</span>
+                    <input type="text" id="rule-name" class="input-control" placeholder="Например: Автозаказ выпечки" required>
+                  </label>
+                  <label class="field-stack">
+                    <span class="field-label">Точка</span>
+                    <select id="rule-store" class="select-control"></select>
+                  </label>
+                  <label class="field-stack">
+                    <span class="field-label">Товар</span>
+                    <select id="rule-product" class="select-control"></select>
+                  </label>
+                </div>
+                <div class="rule-form-row">
+                  <label class="field-stack">
+                    <span class="field-label">Стратегия</span>
+                    <select id="rule-type" class="select-control">
+                      <option value="low_stock">По порогу остатка (шт.)</option>
+                      <option value="days_of_cover">По дням запаса (адаптивный спрос)</option>
+                    </select>
+                  </label>
+                  <label class="field-stack">
+                    <span class="field-label" id="rule-threshold-label">Если остаток &le; (шт.)</span>
+                    <input type="number" id="rule-threshold" class="input-control mono" min="0" max="200" value="8" required>
+                  </label>
+                  <label class="field-stack">
+                    <span class="field-label" id="rule-qty-label">Заказать партию (шт.)</span>
+                    <input type="number" id="rule-qty" class="input-control mono" min="1" max="200" value="18" required>
+                  </label>
+                  <div class="field-stack field-submit">
+                    <button type="submit" class="btn btn-primary">Добавить правило</button>
+                  </div>
+                </div>
+              </form>
+
+              <div class="rules-list" id="rules-list"></div>
+            </div>
+
+            <div class="surface">
+              <div class="surface-head">
+                <div>
+                  <h2 class="section-title">Журнал срабатываний</h2>
+                  <p class="section-sub">Каждое выполнение или пропуск правила с причиной</p>
+                </div>
+              </div>
+              <div class="auto-logs-list" id="automation-logs-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ADAPTATION -->
+        <section class="tab-panel" id="tab-adaptation" data-panel="adaptation">
+          <div class="surface">
+            <div class="surface-head">
+              <div>
+                <h2 class="section-title">Адаптация спроса по накопленным данным</h2>
+                <p class="section-sub">Меняет прогноз спроса на будущие дни, не переписывая проведённые операции</p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btn-reset-adaptation">Сбросить параметры адаптации</button>
+            </div>
+
+            <div class="adaptation-spec-grid" id="adaptation-spec-grid"></div>
+          </div>
+
+          <div class="surface">
+            <div class="surface-head">
+              <div>
+                <h2 class="section-title">Траектория множителя спроса</h2>
+                <p class="section-sub">Изменение коэффициента по дням относительно базовой линии ×1.00</p>
+              </div>
+              <select id="adaptation-curve-select" class="select-control" aria-label="Товар для графика адаптации"></select>
+            </div>
+            <div class="chart-container" id="adaptation-chart"></div>
+          </div>
+
+          <div class="surface">
+            <div class="surface-head">
+              <div>
+                <h2 class="section-title">Текущие коэффициенты и сигналы</h2>
+                <p class="section-sub">Накопленные продажи (EWMA), дефицит и вклад каждого фактора</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th>Точка</th>
+                    <th class="num">Базовый спрос</th>
+                    <th class="num">EWMA продаж</th>
+                    <th class="num">Дефицит (всего)</th>
+                    <th class="num">Множитель</th>
+                    <th class="num">Прогноз на день</th>
+                    <th>Что изменило поведение</th>
+                  </tr>
+                </thead>
+                <tbody id="adaptation-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="surface">
+            <div class="surface-head">
+              <div>
+                <h2 class="section-title">История пересчётов адаптации</h2>
+                <p class="section-sub">Подробная трассировка сигналов, изменивших множитель спроса</p>
+              </div>
+            </div>
+            <div class="adaptation-history-list" id="adaptation-history-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="confirm-dialog" id="confirm-dialog">
+    <h2 class="dialog-title" id="confirm-title">Подтверждение действия</h2>
+    <p class="dialog-body" id="confirm-body"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" id="confirm-cancel">Отмена</button>
+      <button type="button" class="btn btn-danger" id="confirm-ok">Подтвердить</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
